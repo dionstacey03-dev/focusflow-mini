@@ -59,36 +59,7 @@ export function formatMinutes(totalMinutes: number): string {
   return mins > 0 ? `${hours}h ${mins}m` : `${hours}h`;
 }
 
-const INITIAL_TASKS: Task[] = [
-  {
-    id: 'initial-task-1',
-    title: 'Review weekly goals and priorities',
-    completed: true,
-    priority: 'high',
-    estimatedPomodoros: 2,
-    completedPomodoros: 2,
-    createdAt: new Date(Date.now() - 3600000 * 3).toISOString(),
-    completedAt: new Date(Date.now() - 3600000 * 2).toISOString(),
-  },
-  {
-    id: 'initial-task-2',
-    title: 'Execute deep work session on project deliverable',
-    completed: false,
-    priority: 'high',
-    estimatedPomodoros: 3,
-    completedPomodoros: 1,
-    createdAt: new Date(Date.now() - 3600000 * 2).toISOString(),
-  },
-  {
-    id: 'initial-task-3',
-    title: 'Organize notes & clear inbox',
-    completed: false,
-    priority: 'medium',
-    estimatedPomodoros: 1,
-    completedPomodoros: 0,
-    createdAt: new Date(Date.now() - 3600000 * 1).toISOString(),
-  },
-];
+const INITIAL_TASKS: Task[] = [];
 
 export function loadTasks(): Task[] {
   try {
