@@ -59,36 +59,7 @@ export function formatMinutes(totalMinutes: number): string {
   return mins > 0 ? `${hours}h ${mins}m` : `${hours}h`;
 }
 
-const INITIAL_TASKS: Task[] = [
-  {
-    id: 'initial-task-1',
-    title: 'Review weekly goals and priorities',
-    completed: true,
-    priority: 'high',
-    estimatedPomodoros: 2,
-    completedPomodoros: 2,
-    createdAt: new Date(Date.now() - 3600000 * 3).toISOString(),
-    completedAt: new Date(Date.now() - 3600000 * 2).toISOString(),
-  },
-  {
-    id: 'initial-task-2',
-    title: 'Execute deep work session on project deliverable',
-    completed: false,
-    priority: 'high',
-    estimatedPomodoros: 3,
-    completedPomodoros: 1,
-    createdAt: new Date(Date.now() - 3600000 * 2).toISOString(),
-  },
-  {
-    id: 'initial-task-3',
-    title: 'Organize notes & clear inbox',
-    completed: false,
-    priority: 'medium',
-    estimatedPomodoros: 1,
-    completedPomodoros: 0,
-    createdAt: new Date(Date.now() - 3600000 * 1).toISOString(),
-  },
-];
+const INITIAL_TASKS: Task[] = [];
 
 export function loadTasks(): Task[] {
   try {
@@ -97,7 +68,19 @@ export function loadTasks(): Task[] {
       saveTasks(INITIAL_TASKS);
       return INITIAL_TASKS;
     }
-    return JSON.parse(raw);
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return INITIAL_TASKS;
+
+    return parsed.filter((task): task is Task =>
+      Boolean(task) &&
+      typeof task === 'object' &&
+      typeof task.id === 'string' &&
+      typeof task.title === 'string' &&
+      typeof task.completed === 'boolean' &&
+      ['low', 'medium', 'high'].includes((task as Task).priority) &&
+      Number.isFinite((task as Task).estimatedPomodoros) &&
+      Number.isFinite((task as Task).completedPomodoros)
+    );
   } catch (err) {
     console.error('Failed to load tasks from localStorage', err);
     return INITIAL_TASKS;
@@ -116,15 +99,27 @@ export function loadDailyLogs(): Record<string, DailyLog> {
   try {
     const raw = localStorage.getItem(DAILY_LOGS_KEY);
     const today = getTodayDateString();
-    let logs: Record<string, DailyLog> = raw ? JSON.parse(raw) : {};
+    const parsed: unknown = raw ? JSON.parse(raw) : {};
+    let logs: Record<string, DailyLog> =
+      parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+        ? parsed as Record<string, DailyLog>
+        : {};
 
-    // Ensure today's log exists
-    if (!logs[today]) {
+    const todayLog = logs[today];
+    const validTodayLog =
+      todayLog &&
+      typeof todayLog === 'object' &&
+      Number.isFinite(todayLog.completedPomodoros) &&
+      Number.isFinite(todayLog.focusMinutes) &&
+      Array.isArray(todayLog.completedTaskIds);
+
+    // Ensure today's log exists and contains valid values
+    if (!validTodayLog) {
       logs[today] = {
         date: today,
-        completedPomodoros: 3, // seeded with baseline progress matching initial tasks
-        focusMinutes: 75,
-        completedTaskIds: ['initial-task-1'],
+        completedPomodoros: 0,
+        focusMinutes: 0,
+        completedTaskIds: [],
       };
       saveDailyLogs(logs);
     }
