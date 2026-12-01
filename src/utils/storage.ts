@@ -98,7 +98,18 @@ export function loadTasks(): Task[] {
       return INITIAL_TASKS;
     }
     const parsed: unknown = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed as Task[] : INITIAL_TASKS;
+    if (!Array.isArray(parsed)) return INITIAL_TASKS;
+
+    return parsed.filter((task): task is Task =>
+      Boolean(task) &&
+      typeof task === 'object' &&
+      typeof task.id === 'string' &&
+      typeof task.title === 'string' &&
+      typeof task.completed === 'boolean' &&
+      ['low', 'medium', 'high'].includes((task as Task).priority) &&
+      Number.isFinite((task as Task).estimatedPomodoros) &&
+      Number.isFinite((task as Task).completedPomodoros)
+    );
   } catch (err) {
     console.error('Failed to load tasks from localStorage', err);
     return INITIAL_TASKS;
@@ -117,10 +128,22 @@ export function loadDailyLogs(): Record<string, DailyLog> {
   try {
     const raw = localStorage.getItem(DAILY_LOGS_KEY);
     const today = getTodayDateString();
-    let logs: Record<string, DailyLog> = raw ? JSON.parse(raw) : {};
+    const parsed: unknown = raw ? JSON.parse(raw) : {};
+    let logs: Record<string, DailyLog> =
+      parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+        ? parsed as Record<string, DailyLog>
+        : {};
 
-    // Ensure today's log exists
-    if (!logs[today]) {
+    const todayLog = logs[today];
+    const validTodayLog =
+      todayLog &&
+      typeof todayLog === 'object' &&
+      Number.isFinite(todayLog.completedPomodoros) &&
+      Number.isFinite(todayLog.focusMinutes) &&
+      Array.isArray(todayLog.completedTaskIds);
+
+    // Ensure today's log exists and contains valid values
+    if (!validTodayLog) {
       logs[today] = {
         date: today,
         completedPomodoros: 0,
