@@ -97,7 +97,8 @@ export function loadTasks(): Task[] {
       saveTasks(INITIAL_TASKS);
       return INITIAL_TASKS;
     }
-    return JSON.parse(raw);
+    const parsed: unknown = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed as Task[] : INITIAL_TASKS;
   } catch (err) {
     console.error('Failed to load tasks from localStorage', err);
     return INITIAL_TASKS;
@@ -122,9 +123,9 @@ export function loadDailyLogs(): Record<string, DailyLog> {
     if (!logs[today]) {
       logs[today] = {
         date: today,
-        completedPomodoros: 3, // seeded with baseline progress matching initial tasks
-        focusMinutes: 75,
-        completedTaskIds: ['initial-task-1'],
+        completedPomodoros: 0,
+        focusMinutes: 0,
+        completedTaskIds: [],
       };
       saveDailyLogs(logs);
     }
