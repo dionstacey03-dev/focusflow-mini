@@ -24,6 +24,8 @@ jobs:
       # This repository does not currently commit a package-lock.json.
       - name: Install dependencies
         run: npm install --no-audit --no-fund
+      - name: Run storage unit tests
+        run: npm test
       - name: Run TypeScript checks
         run: npm run lint
       - name: Build production bundle
