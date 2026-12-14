@@ -194,7 +194,30 @@ export function loadSettings(): UserSettings {
   try {
     const raw = localStorage.getItem(SETTINGS_KEY);
     if (!raw) return DEFAULT_SETTINGS;
-    return { ...DEFAULT_SETTINGS, ...JSON.parse(raw) };
+
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      return DEFAULT_SETTINGS;
+    }
+
+    const saved = parsed as Partial<UserSettings>;
+    const boundedInteger = (value: unknown, fallback: number, min: number, max: number) => {
+      if (typeof value !== 'number' || !Number.isFinite(value)) return fallback;
+      return Math.min(max, Math.max(min, Math.floor(value)));
+    };
+    const booleanOrDefault = (value: unknown, fallback: boolean) =>
+      typeof value === 'boolean' ? value : fallback;
+
+    return {
+      focusDuration: boundedInteger(saved.focusDuration, DEFAULT_SETTINGS.focusDuration, 1, 90),
+      shortBreakDuration: boundedInteger(saved.shortBreakDuration, DEFAULT_SETTINGS.shortBreakDuration, 1, 30),
+      longBreakDuration: boundedInteger(saved.longBreakDuration, DEFAULT_SETTINGS.longBreakDuration, 1, 60),
+      longBreakInterval: boundedInteger(saved.longBreakInterval, DEFAULT_SETTINGS.longBreakInterval, 1, 12),
+      dailyGoalPomodoros: boundedInteger(saved.dailyGoalPomodoros, DEFAULT_SETTINGS.dailyGoalPomodoros, 1, 24),
+      soundEnabled: booleanOrDefault(saved.soundEnabled, DEFAULT_SETTINGS.soundEnabled),
+      autoStartBreaks: booleanOrDefault(saved.autoStartBreaks, DEFAULT_SETTINGS.autoStartBreaks),
+      autoStartFocus: booleanOrDefault(saved.autoStartFocus, DEFAULT_SETTINGS.autoStartFocus),
+    };
   } catch (err) {
     console.error('Failed to load settings from localStorage', err);
     return DEFAULT_SETTINGS;
